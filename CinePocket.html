@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CinePocket - Simulador Interactivo de Cámara y Lenguaje Audiovisual</title>
+  <style>
+    :root {
+      --bg-outer: #090b10;
+      --bg-app: #11141c;
+      --bg-card: #191e29;
+      --bg-card-hover: #222836;
+      --accent: #f59e0b;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --red: #ef4444;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: #2a3142;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1b2234 0%, var(--bg-outer) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      height: 812px;
+      max-height: 94vh;
+      background: var(--bg-app);
+      border-radius: 42px;
+      border: 8px solid #232836;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), inset 0 0 0 2px #363e54;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 36px;
+      padding: 8px 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-app);
+      z-index: 20;
+    }
+
+    .notch {
+      width: 110px;
+      height: 20px;
+      background: #090b10;
+      border-radius: 0 0 14px 14px;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .screen-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 18px 85px;
+      scrollbar-width: none;
+    }
+    .screen-container::-webkit-scrollbar {
+      display: none;
+    }
+
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .brand span {
+      color: var(--accent);
+    }
+    .badge-level {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .search-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      width: 100%;
+      font-size: 13px;
+    }
+
+    .progress-card {
+      background: linear-gradient(135deg, #1d2434 0%, #151a24 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      height: 8px;
+      background: #0d1017;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #fbbf24);
+      width: 45%;
+      border-radius: 10px;
+      transition: width 0.4s ease;
+    }
+    .progress-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+    .modules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .module-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .module-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .module-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+    .module-card h4 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+    .module-card p {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .streak-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .streak-days {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .day-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .day-dot.done {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* SIMULADOR DE CÁMARA PRO */
+    .mission-banner {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .mission-text {
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .mission-text strong {
+      color: #60a5fa;
+      display: block;
+    }
+    .btn-mini {
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .viewfinder {
+      width: 100%;
+      height: 205px;
+      background: #05070a;
+      border-radius: 16px;
+      border: 2px solid #2c3446;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 10px;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.9);
+    }
+    .scene-bg {
+      position: absolute;
+      inset: -15px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 55%, #334155 100%);
+      transition: filter 0.15s ease;
+    }
+    .scene-bokeh {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245,158,11,0.85) 0%, rgba(245,158,11,0) 70%);
+      transition: filter 0.15s ease;
+    }
+    .scene-subject {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 3;
+      transition: filter 0.15s ease;
+    }
+    .subject-runner {
+      font-size: 54px;
+      animation: runnerMove 1.4s infinite alternate ease-in-out;
+      filter: drop-shadow(0 8px 12px rgba(0,0,0,0.6));
+    }
+    @keyframes runnerMove {
+      from { transform: translateX(-38px); }
+      to { transform: translateX(38px); }
+    }
+    .iso-noise {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.22) 1px, transparent 0);
+      background-size: 4px 4px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .grid-overlay div {
+      border: 0.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .grid-overlay.hidden {
+      display: none;
+    }
+    .hud-top {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-family: monospace;
+      color: #fff;
+      text-shadow: 0 1px 3px #000;
+      z-index: 6;
+    }
+    .rec-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: var(--red);
+      border-radius: 50%;
+      margin-right: 4px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.2; } }
+
+    .focus-box {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 54px;
+      height: 54px;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid var(--accent);
+      border-radius: 6px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .hud-bottom {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-family: monospace;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 4px 8px;
+      border-radius: 6px;
+      z-index: 6;
+    }
+
+    .ev-meter {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+    .ev-status {
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .control-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .control-label span.val {
+      color: var(--accent);
+      font-family: monospace;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .shutter-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .shutter-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid #374151;
+      box-shadow: 0 0 0 3px #fff;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .shutter-btn:active {
+      transform: scale(0.9);
+    }
+    .cam-tool-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .flash-effect {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 0.25s ease;
+    }
+
+    /* TEORÍA Y LECCIONES */
+    .video-player {
+      background: #07090e;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .visual-stage {
+      font-size: 54px;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .stage-caption {
+      position: absolute;
+      bottom: 8px;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .pill-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .pill-btn {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .pill-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .theory-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #d1d5db;
+      margin-bottom: 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .quiz-card {
+      background: #161b26;
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 10px;
+      display: none;
+    }
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .quiz-option:hover {
+      border-color: var(--accent);
+    }
+
+    /* PORTAFOLIO */
+    .capture-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* BARRA INFERIOR */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: rgba(17, 20, 28, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: 6px;
+      z-index: 30;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-item .icon {
+      font-size: 18px;
+    }
+    .nav-item.active {
+      color: var(--accent);
+    }
+
+    .toast {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #000;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 7px 14px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 60;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .phone-frame {
+        max-width: 100%;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        border: none;
+      }
+      .notch { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-frame">
+    <div class="notch"></div>
+    <div class="flash-effect" id="flashEffect"></div>
+    <div class="toast" id="toastMsg">¡Captura guardada en Portafolio!</div>
+
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>5G • 100%</span>
+    </div>
+
+    <div class="screen-container">
+      <!-- 01. PANEL DE INICIO -->
+      <section id="screen-home" class="screen active">
+        <div class="app-header">
+          <div class="brand">🎬 Cine<span>Pocket</span></div>
+          <div class="badge-level" id="userLevelBadge">Nivel: Aprendiz</div>
+        </div>
+
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="Buscar planos, ISO, diafragma..." onkeyup="filterModules()" />
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-header">
+            <span>Progreso del curso</span>
+            <span style="color: var(--accent);" id="progressPercent">45%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-sub">
+            <span>Módulo 2: Lenguaje y Exposición</span>
+            <span id="xpCounter">450 XP</span>
+          </div>
+        </div>
+
+        <div class="section-title">Módulos Interactivos</div>
+        <div class="modules-grid" id="modulesGrid">
+          <div class="module-card" data-keywords="simulador camara iso apertura obturacion" onclick="switchTab('camera')">
+            <div class="module-icon" style="background: rgba(245,158,11,0.15); color: #f59e0b;">📷</div>
+            <h4>Simulador de Cámara</h4>
+            <p>Practica ISO, diafragma y obturación en vivo.</p>
+          </div>
+          <div class="module-card" data-keywords="teoria planos angulos encuadre picado" onclick="switchTab('theory')">
+            <div class="module-icon" style="background: rgba(59,130,246,0.15); color: #3b82f6;">🎥</div>
+            <h4>Encuadre y Planos</h4>
+            <p>Tipos de planos, ángulos y test interactivo.</p>
+          </div>
+          <div class="module-card" data-keywords="iluminacion luz esquema clave relleno" onclick="openQuickLesson('iluminacion')">
+            <div class="module-icon" style="background: rgba(16,185,129,0.15); color: #10b981;">💡</div>
+            <h4>Fundamentos de Iluminación</h4>
+            <p>Esquema básico de 3 puntos y temperatura.</p>
+          </div>
+          <div class="module-card" data-keywords="direccion cine guion audio postproduccion" onclick="openQuickLesson('guion')">
+            <div class="module-icon" style="background: rgba(168,85,247,0.15); color: #a855f7;">🎞️</div>
+            <h4>Dirección y Guion</h4>
+            <p>Planificación narrativa y plano técnico.</p>
+          </div>
+        </div>
+
+        <div class="streak-card">
+          <div>
+            <div style="font-size: 13px; font-weight: 700;">🔥 Racha diaria de estudio</div>
+            <div class="streak-days">
+              <div class="day-dot done">L</div>
+              <div class="day-dot done">M</div>
+              <div class="day-dot done">X</div>
+              <div class="day-dot done">J</div>
+              <div class="day-dot">V</div>
+              <div class="day-dot">S</div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <span style="font-size: 20px; font-weight: 800; color: var(--accent);">4</span>
+            <div style="font-size: 10px; color: var(--text-muted);">días seguidos</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. SIMULADOR DE CÁMARA PRO -->
+      <section id="screen-camera" class="screen">
+        <div class="app-header">
+          <div class="brand" style="font-size: 17px;">📷 Simulador <span>Cámara Pro</span></div>
+          <button class="cam-tool-btn" onclick="toggleGrid()"># Retícula</button>
+        </div>
+
+        <div class="mission-banner">
+          <div class="mission-text">
+            <strong id="missionTitle">🎯 Misión 1: Congelar el movimiento</strong>
+            <span id="missionDesc">Ajusta la velocidad a 1/500 o más rápida y equilibra la luz.</span>
+          </div>
+          <button class="btn-mini" onclick="nextMission()">Siguiente ↻</button>
+        </div>
+
+        <div class="viewfinder">
+          <div class="hud-top">
+            <span><span class="rec-dot"></span>LIVE VIEW</span>
+            <span>1080p • 24fps</span>
+          </div>
+
+          <div class="scene-bg" id="sceneBg"></div>
+          <div class="scene-bokeh" id="bokeh1" style="width:45px; height:45px; top:30px; left:22%;"></div>
+          <div class="scene-bokeh" id="bokeh2" style="width:60px; height:60px; top:48px; right:18%;"></div>
+
+          <div class="scene-subject" id="sceneSubject">
+            <div class="subject-runner" id="subjectRunner">🏃‍♂️</div>
+          </div>
+
+          <div class="iso-noise" id="isoNoise"></div>
+
+          <div class="grid-overlay" id="gridOverlay">
+            <div></div><div></div><div></div>
+            <div></div><div></div><div></div>
+            <div></div><div></div><div></div>
+          </div>
+
+          <div class="focus-box"></div>
+
+          <div class="hud-bottom">
+            <span id="hudIso">ISO 200</span>
+            <span id="hudAperture">f/4.0</span>
+            <span id="hudShutter">1/125s</span>
+          </div>
+        </div>
+
+        <div class="ev-meter">
+          <span>Exposímetro (EV): <strong id="evNumber">0.0 EV</strong></span>
+          <span class="ev-status" id="evBadge" style="background: rgba(16,185,129,0.2); color: #10b981;">Exposición Óptima</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>ISO (Sensibilidad)</span>
+            <span class="val" id="valIso">200</span>
+          </div>
+          <input type="range" id="sliderIso" min="0" max="5" step="1" value="1" oninput="updateCamera()" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>APERTURA (Diafragma f-stop)</span>
+            <span class="val" id="valAperture">f/4.0</span>
+          </div>
+          <input type="range" id="sliderAperture" min="0" max="5" step="1" value="2" oninput="updateCamera()" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>VEL. DE OBTURACIÓN</span>
+            <span class="val" id="valShutter">1/125</span>
+          </div>
+          <input type="range" id="sliderShutter" min="0" max="5" step="1" value="2" oninput="updateCamera()" />
+        </div>
+
+        <div class="shutter-row">
+          <button class="cam-tool-btn" onclick="resetCamera()">Auto Reset</button>
+          <button class="shutter-btn" onclick="capturePhoto()" title="Capturar evidencia"></button>
+          <button class="cam-tool-btn" onclick="switchTab('portfolio')">Galería (<span id="photoCount">1</span>)</button>
+        </div>
+      </section>
+
+      <!-- 03. MÓDULO DE TEORÍA Y LECCIONES -->
+      <section id="screen-theory" class="screen">
+        <div class="app-header">
+          <div class="brand" style="font-size: 16px;">🎥 Encuadre y <span>Ángulos</span></div>
+          <span class="badge-level">Lección 3 de 8</span>
+        </div>
+
+        <div class="video-player">
+          <div class="visual-stage" id="visualStage">🧍‍♂️</div>
+          <div class="stage-caption" id="stageCaption">Gran Plano (PG) • Ángulo Normal (Nivel de ojos)</div>
+        </div>
+
+        <div class="section-title">1. Selecciona el Tipo de Plano</div>
+        <div class="pill-tabs" id="shotTabs">
+          <button class="pill-btn active" onclick="setShot('PG', this)">Gran Plano (PG)</button>
+          <button class="pill-btn" onclick="setShot('PM', this)">Plano Medio (PM)</button>
+          <button class="pill-btn" onclick="setShot('PP', this)">Primer Plano (PP)</button>
+        </div>
+
+        <div class="section-title">2. Selecciona el Ángulo de Cámara</div>
+        <div class="pill-tabs" id="angleTabs">
+          <button class="pill-btn" onclick="setAngle('picado', this)">Picado</button>
+          <button class="pill-btn active" onclick="setAngle('normal', this)">Nivel de ojos</button>
+          <button class="pill-btn" onclick="setAngle('contrapicado', this)">Contrapicado</button>
+        </div>
+
+        <div class="theory-box" id="theoryDescription">
+          <strong>Plano General (PG) + Nivel de ojos:</strong> Sitúa al personaje dentro de su entorno físico. Transmite naturalidad, equilibrio narrativo y muestra la acción completa del sujeto.
+        </div>
+
+        <button class="btn-primary" onclick="toggleQuiz()">📝 Realizar Test de Validación</button>
+
+        <div class="quiz-card" id="quizBox">
+          <div style="font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px;">
+            Pregunta de Desempeño:
+          </div>
+          <p style="font-size: 12px; line-height: 1.4;">
+            Si deseas engrandecer a un personaje y darle sensación de poder o superioridad en una escena, ¿qué combinación debes usar?
+          </p>
+          <button class="quiz-option" onclick="answerQuiz(false)">A) Gran Plano General con ángulo Picado</button>
+          <button class="quiz-option" onclick="answerQuiz(true)">B) Primer Plano / Plano Medio con ángulo Contrapicado</button>
+          <button class="quiz-option" onclick="answerQuiz(false)">C) Plano Detalle con ángulo Cenital</button>
+          <div id="quizFeedback" style="margin-top: 8px; font-size: 11px; font-weight: 700;"></div>
+        </div>
+      </section>
+
+      <!-- 04. PORTAFOLIO DIGITAL -->
+      <section id="screen-portfolio" class="screen">
+        <div class="app-header">
+          <div class="brand" style="font-size: 17px;">🗂️ Portafolio <span>Digital</span></div>
+          <span class="badge-level">Evidencia RED</span>
+        </div>
+
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+          Tabla de balance de exposición capturada desde el Simulador de Cámara Pro:
+        </p>
+
+        <div id="portfolioList">
+          <div class="capture-item">
+            <div>
+              <div style="font-size: 12px; font-weight: 700;">Captura #01 • Escena Base</div>
+              <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">
+                ISO 200 | f/4.0 | 1/125s
+              </div>
+            </div>
+            <span style="font-size: 11px; color: var(--green); font-weight: 700;">0.0 EV ✓</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-home" onclick="switchTab('home')">
+        <span class="icon">🏠</span>
+        <span>Inicio</span>
+      </button>
+      <button class="nav-item" id="nav-camera" onclick="switchTab('camera')">
+        <span class="icon">📷</span>
+        <span>Simulador</span>
+      </button>
+      <button class="nav-item" id="nav-theory" onclick="switchTab('theory')">
+        <span class="icon">🎬</span>
+        <span>Lecciones</span>
+      </button>
+      <button class="nav-item" id="nav-portfolio" onclick="switchTab('portfolio')">
+        <span class="icon">🗂️</span>
+        <span>Portafolio</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    function switchTab(tabName) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('screen-' + tabName).classList.add('active');
+      document.getElementById('nav-' + tabName).classList.add('active');
+    }
+
+    function filterModules() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      document.querySelectorAll('.module-card').forEach(card => {
+        const text = card.innerText.toLowerCase() + ' ' + card.dataset.keywords;
+        card.style.display = text.includes(q) ? 'block' : 'none';
+      });
+    }
+
+    function openQuickLesson(topic) {
+      switchTab('theory');
+      if (topic === 'iluminacion') {
+        document.getElementById('theoryDescription').innerHTML =
+          '<strong>Esquema de Iluminación de 3 Puntos:</strong> Combina Luz Principal (Key Light), Luz de Relleno (Fill Light) para suavizar sombras y Contraluz (Back Light) para separar al sujeto del fondo.';
+      } else {
+        document.getElementById('theoryDescription').innerHTML =
+          '<strong>Dirección y Plano Técnico:</strong> Antes de rodar, define el tamaño de plano, ángulo de cámara y parámetros del triángulo de exposición según la intención dramática.';
+      }
+    }
+
+    const isoValues = [100, 200, 400, 800, 1600, 3200];
+    const apertureValues = ['f/1.8', 'f/2.8', 'f/4.0', 'f/5.6', 'f/8.0', 'f/16'];
+    const shutterValues = ['1/30', '1/60', '1/125', '1/250', '1/500', '1/1000'];
+
+    const missions = [
+      {
+        title: '🎯 Misión 1: Congelar el movimiento',
+        desc: 'Ajusta la velocidad a 1/500 o más rápida y equilibra la luz.'
+      },
+      {
+        title: '🎯 Misión 2: Desenfocar el fondo (Bokeh)',
+        desc: 'Abre el diafragma a f/1.8 o f/2.8 y compensa la exposición.'
+      },
+      {
+        title: '🎯 Misión 3: Toma nocturna sin exceso de ruido',
+        desc: 'Usa apertura amplia (f/1.8) y mantén el ISO en 800 o menos.'
+      }
+    ];
+    let currentMission = 0;
+
+    function nextMission() {
+      currentMission = (currentMission + 1) % missions.length;
+      document.getElementById('missionTitle').innerText = missions[currentMission].title;
+      document.getElementById('missionDesc').innerText = missions[currentMission].desc;
+    }
+
+    function updateCamera() {
+      const iIdx = parseInt(document.getElementById('sliderIso').value);
+      const aIdx = parseInt(document.getElementById('sliderAperture').value);
+      const sIdx = parseInt(document.getElementById('sliderShutter').value);
+
+      const iso = isoValues[iIdx];
+      const aperture = apertureValues[aIdx];
+      const shutter = shutterValues[sIdx];
+
+      document.getElementById('valIso').innerText = iso;
+      document.getElementById('valAperture').innerText = aperture;
+      document.getElementById('valShutter').innerText = shutter;
+
+      document.getElementById('hudIso').innerText = 'ISO ' + iso;
+      document.getElementById('hudAperture').innerText = aperture;
+      document.getElementById('hudShutter').innerText = shutter + 's';
+
+      const ev = ((iIdx - 1) - (aIdx - 2) - (sIdx - 2)) * 0.7;
+      const evFormatted = (ev > 0 ? '+' : '') + ev.toFixed(1) + ' EV';
+      document.getElementById('evNumber').innerText = evFormatted;
+
+      const evBadge = document.getElementById('evBadge');
+      if (Math.abs(ev) <= 0.8) {
+        evBadge.innerText = 'Exposición Óptima';
+        evBadge.style.background = 'rgba(16,185,129,0.2)';
+        evBadge.style.color = '#10b981';
+      } else if (ev > 0.8) {
+        evBadge.innerText = 'Sobreexpuesta (+Luz)';
+        evBadge.style.background = 'rgba(245,158,11,0.2)';
+        evBadge.style.color = '#f59e0b';
+      } else {
+        evBadge.innerText = 'Subexpuesta (-Luz)';
+        evBadge.style.background = 'rgba(239,68,68,0.2)';
+        evBadge.style.color = '#ef4444';
+      }
+
+      const brightness = Math.max(0.25, Math.min(2.2, 1 + ev * 0.35));
+      const bgBlur = Math.max(0, (5 - aIdx) * 1.6);
+      const motionBlur = Math.max(0, (3 - sIdx) * 1.4);
+
+      document.getElementById('sceneBg').style.filter = `brightness(${brightness}) blur(${bgBlur}px)`;
+      document.getElementById('bokeh1').style.filter = `blur(${bgBlur * 1.5}px)`;
+      document.getElementById('bokeh2').style.filter = `blur(${bgBlur * 1.5}px)`;
+      document.getElementById('sceneSubject').style.filter = `brightness(${brightness}) blur(${motionBlur}px)`;
+      document.getElementById('isoNoise').style.opacity = (iIdx / 5) * 0.55;
+    }
+
+    function toggleGrid() {
+      document.getElementById('gridOverlay').classList.toggle('hidden');
+    }
+
+    function resetCamera() {
+      document.getElementById('sliderIso').value = 1;
+      document.getElementById('sliderAperture').value = 2;
+      document.getElementById('sliderShutter').value = 2;
+      updateCamera();
+    }
+
+    let captureCounter = 1;
+    function capturePhoto() {
+      const flash = document.getElementById('flashEffect');
+      flash.style.opacity = '0.85';
+      setTimeout(() => { flash.style.opacity = '0'; }, 150);
+
+      captureCounter++;
+      document.getElementById('photoCount').innerText = captureCounter;
+
+      const iso = document.getElementById('valIso').innerText;
+      const ap = document.getElementById('valAperture').innerText;
+      const sh = document.getElementById('valShutter').innerText;
+      const ev = document.getElementById('evNumber').innerText;
+
+      const list = document.getElementById('portfolioList');
+      const item = document.createElement('div');
+      item.className = 'capture-item';
+      item.innerHTML = `
+        <div>
+          <div style="font-size: 12px; font-weight: 700;">Captura #0${captureCounter} • Práctica Simulador</div>
+          <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">
+            ISO ${iso} | ${ap} | ${sh}s
+          </div>
+        </div>
+        <span style="font-size: 11px; color: var(--accent); font-weight: 700;">${ev}</span>
+      `;
+      list.prepend(item);
+
+      addProgress(10);
+      showToast('📸 ¡Captura guardada en Portafolio! (+10 XP)');
+    }
+
+    let currentShot = 'PG';
+    let currentAngle = 'normal';
+
+    function setShot(shot, btn) {
+      currentShot = shot;
+      document.querySelectorAll('#shotTabs .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderShotPreview();
+    }
+
+    function setAngle(angle, btn) {
+      currentAngle = angle;
+      document.querySelectorAll('#angleTabs .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderShotPreview();
+    }
+
+    function renderShotPreview() {
+      const stage = document.getElementById('visualStage');
+      const caption = document.getElementById('stageCaption');
+      const desc = document.getElementById('theoryDescription');
+
+      let scale = 1;
+      let shotName = 'Gran Plano (PG)';
+      let shotText = 'Sitúa al personaje dentro de su entorno físico y muestra la acción completa.';
+
+      if (currentShot === 'PM') {
+        scale = 1.65;
+        shotName = 'Plano Medio (PM)';
+        shotText = 'Encuadra desde la cintura hacia arriba, equilibrando expresión y lenguaje corporal.';
+      } else if (currentShot === 'PP') {
+        scale = 2.45;
+        shotName = 'Primer Plano (PP)';
+        shotText = 'Aísla el rostro del personaje para enfatizar emociones íntimas y tensión dramática.';
+      }
+
+      let rotateX = 0;
+      let angleName = 'Nivel de ojos';
+      let angleText = 'Transmite naturalidad y cercanía horizontal con el espectador.';
+
+      if (currentAngle === 'picado') {
+        rotateX = 32;
+        angleName = 'Ángulo Picado';
+        angleText = 'La cámara mira desde arriba: reduce al sujeto y sugiere vulnerabilidad o inferioridad.';
+      } else if (currentAngle === 'contrapicado') {
+        rotateX = -32;
+        angleName = 'Ángulo Contrapicado';
+        angleText = 'La cámara mira desde abajo: engrandece al sujeto y proyecta poder o autoridad.';
+      }
+
+      stage.style.transform = `perspective(220px) rotateX(${rotateX}deg) scale(${scale})`;
+      caption.innerText = `${shotName} • ${angleName}`;
+      desc.innerHTML = `<strong>${shotName} + ${angleName}:</strong> ${shotText} ${angleText}`;
+    }
+
+    function toggleQuiz() {
+      const q = document.getElementById('quizBox');
+      q.style.display = q.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function answerQuiz(isCorrect) {
+      const fb = document.getElementById('quizFeedback');
+      if (isCorrect) {
+        fb.style.color = '#10b981';
+        fb.innerText = '✅ ¡Correcto! El contrapicado junto a planos cercanos refuerza la jerarquía y poder del sujeto.';
+        addProgress(20);
+        showToast('🎉 ¡Test aprobado! Progreso actualizado');
+      } else {
+        fb.style.color = '#ef4444';
+        fb.innerText = '❌ Incorrecto. Recuerda que el ángulo picado disminuye al personaje; intenta de nuevo.';
+      }
+    }
+
+    let progress = 45;
+    function addProgress(amount) {
+      progress = Math.min(100, progress + amount);
+      document.getElementById('progressPercent').innerText = progress + '%';
+      document.getElementById('progressFill').style.width = progress + '%';
+      document.getElementById('xpCounter').innerText = (progress * 10) + ' XP';
+
+      if (progress >= 80) {
+        document.getElementById('userLevelBadge').innerText = 'Nivel: Director Pro';
+      }
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toastMsg');
+      t.innerText = text;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    updateCamera();
+  </script>
+</body>
+</html>
